@@ -1,0 +1,48 @@
+name: smart_paddy_app
+description: Smart Paddy Irrigation Mobile Application
+
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+
+  # HTTP requests to FastAPI backend
+  http: ^1.2.1
+
+  # Firebase
+  firebase_core: ^2.25.4
+  firebase_auth: ^4.17.4
+  firebase_database: ^10.4.6
+
+  # Location services
+  geolocator: ^11.0.0
+
+  # Google Maps
+  google_maps_flutter: ^2.6.0
+
+  # Date formatting
+  intl: ^0.19.0
+
+  # State management (optional but useful)
+  provider: ^6.1.2
+
+  fl_chart: ^0.68.0
+
+  syncfusion_flutter_gauges: ^25.2.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

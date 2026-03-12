@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "740852624306",
+    "firebase_url": "https://smart-paddy-watering-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "smart-paddy-watering",
+    "storage_bucket": "smart-paddy-watering.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:740852624306:android:86ab0567fcc680795052ab",
+        "android_client_info": {
+          "package_name": "com.example.smart_paddy_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCTynzuGC1QEvBOKxH_Qqb-V7N8jb2qcyc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
