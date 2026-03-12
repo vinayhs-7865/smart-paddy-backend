@@ -1,4 +1,5 @@
 import os
+import json
 from fastapi import FastAPI
 import requests
 import firebase_admin
@@ -8,21 +9,52 @@ from datetime import date
 
 app = FastAPI()
 
-cred = credentials.Certificate(os.getenv("FIREBASE_KEY_PATH"))
+# -----------------------------
+# Firebase Initialization
+# -----------------------------
+
+firebase_key = json.loads(os.getenv("FIREBASE_KEY"))
+
+cred = credentials.Certificate(firebase_key)
 
 firebase_admin.initialize_app(cred, {
     "databaseURL": "https://smart-paddy-watering-default-rtdb.asia-southeast1.firebasedatabase.app/"
 })
 
+# -----------------------------
+# Load ML Model
+# -----------------------------
+
 model = joblib.load("irrigation_model.pkl")
+
+# -----------------------------
+# API Keys
+# -----------------------------
 
 OPENWEATHER_API_KEY = os.getenv("OPENWEATHER_API_KEY")
 
+
+# -----------------------------
+# Health Check (important for Render)
+# -----------------------------
+
+@app.get("/")
+def home():
+    return {"status": "Smart Paddy API Running"}
+
+
+# -----------------------------
+# Prediction API
+# -----------------------------
 
 @app.get("/predict")
 def predict_irrigation(lat: float, lon: float, land_size: float, planting_date: str):
 
     try:
+
+        # -----------------------------
+        # Crop Age Calculation
+        # -----------------------------
 
         planting = date.fromisoformat(planting_date)
         today = date.today()
@@ -39,32 +71,46 @@ def predict_irrigation(lat: float, lon: float, land_size: float, planting_date: 
         else:
             growth_stage = 4
 
-        ref = db.reference("SmartPaddy")
-        data = ref.get()
+        # -----------------------------
+        # Read Firebase Sensor Data
+        # -----------------------------
 
-        temperature = data.get("temperature")
-        humidity = data.get("humidity")
-        soil = data.get("soil")
+        ref = db.reference("SmartPaddy")
+        data = ref.get() or {}
+
+        temperature = float(data.get("temperature", 0))
+        humidity = float(data.get("humidity", 0))
+        soil = float(data.get("soil", 0))
+
+        # -----------------------------
+        # Weather Forecast
+        # -----------------------------
 
         url = f"https://api.openweathermap.org/data/2.5/forecast?lat={lat}&lon={lon}&appid={OPENWEATHER_API_KEY}&units=metric"
 
-        weather_data = requests.get(url).json()
+        weather_data = requests.get(url, timeout=10).json()
 
         rain_day = None
 
-        for item in weather_data["list"]:
+        for item in weather_data.get("list", []):
 
             weather = item["weather"][0]["main"]
 
             if weather == "Rain":
 
                 timestamp = item["dt"]
-                days = int((timestamp - weather_data["list"][0]["dt"]) / 86400)
+                first_timestamp = weather_data["list"][0]["dt"]
+
+                days = int((timestamp - first_timestamp) / 86400)
 
                 rain_day = days
                 break
 
         rain_expected = 1 if rain_day is not None else 0
+
+        # -----------------------------
+        # ML Prediction
+        # -----------------------------
 
         features = [[soil, temperature, humidity, crop_age, rain_expected, land_size, growth_stage]]
 
@@ -74,6 +120,10 @@ def predict_irrigation(lat: float, lon: float, land_size: float, planting_date: 
 
         liters = 0
         recommendation = "No irrigation needed"
+
+        # -----------------------------
+        # Irrigation Logic
+        # -----------------------------
 
         if water_required:
 
@@ -93,9 +143,13 @@ def predict_irrigation(lat: float, lon: float, land_size: float, planting_date: 
                 liters = int(2000 * land_size)
                 recommendation = "Rain expected in 4 days. Light irrigation recommended."
 
-            elif rain_day == 5:
+            elif rain_day >= 5:
                 liters = int(3000 * land_size)
                 recommendation = "Rain expected in 5 days. Moderate irrigation recommended."
+
+        # -----------------------------
+        # API Response
+        # -----------------------------
 
         return {
             "crop_age_days": crop_age,
@@ -110,4 +164,5 @@ def predict_irrigation(lat: float, lon: float, land_size: float, planting_date: 
         }
 
     except Exception as e:
+
         return {"error": str(e)}
